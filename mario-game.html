@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>马里奥小游戏</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98D8E8 50%, #B0E0E6 100%);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 800px;
+            height: 600px;
+            border: 3px solid #333;
+            background: linear-gradient(to bottom, #87CEEB 0%, #87CEEB 70%, #8B7355 70%, #8B7355 100%);
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+            z-index: 20;
+        }
+
+        #gameOver h2 {
+            margin: 0 0 20px 0;
+            font-size: 32px;
+        }
+
+        #gameOver button {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        #gameOver button:hover {
+            background: #ff5252;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            color: white;
+            font-size: 14px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        .cloud {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.8;
+        }
+
+        .cloud::before,
+        .cloud::after {
+            content: '';
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+        }
+
+        .cloud1 {
+            width: 60px;
+            height: 20px;
+            top: 20%;
+            animation: float 20s infinite linear;
+        }
+
+        .cloud1::before {
+            width: 30px;
+            height: 30px;
+            top: -15px;
+            left: 10px;
+        }
+
+        .cloud1::after {
+            width: 40px;
+            height: 25px;
+            top: -10px;
+            right: 10px;
+        }
+
+        .cloud2 {
+            width: 80px;
+            height: 25px;
+            top: 15%;
+            animation: float 25s infinite linear;
+        }
+
+        .cloud2::before {
+            width: 40px;
+            height: 35px;
+            top: -17px;
+            left: 15px;
+        }
+
+        .cloud2::after {
+            width: 50px;
+            height: 30px;
+            top: -12px;
+            right: 15px;
+        }
+
+        @keyframes float {
+            from {
+                left: -100px;
+            }
+            to {
+                left: 900px;
+            }
+        }
+
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+            color: white;
+        }
+
+        #startScreen h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+        }
+
+        #startScreen button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+
+        #startScreen button:hover {
+            background: #45a049;
+            transform: scale(1.05);
+        }
+
+        #startScreen p {
+            margin-top: 30px;
+            font-size: 16px;
+            text-align: center;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div class="cloud cloud1"></div>
+        <div class="cloud cloud2"></div>
+        
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="ui">
+            <div>分数: <span id="score">0</span></div>
+            <div>生命: <span id="lives">3</span></div>
+            <div>关卡: <span id="level">1</span></div>
+        </div>
+        
+        <div id="controls">
+            使用方向键移动，空格键跳跃
+        </div>
+        
+        <div id="gameOver">
+            <h2>游戏结束</h2>
+            <p>最终分数: <span id="finalScore">0</span></p>
+            <button onclick="restartGame()">重新开始</button>
+        </div>
+        
+        <div id="startScreen">
+            <h1>🍄 马里奥冒险 🍄</h1>
+            <button onclick="startGame()">开始游戏</button>
+            <p>
+                使用方向键控制马里奥<br>
+                ← → 移动<br>
+                空格键跳跃<br>
+                收集金币，躲避敌人，到达终点！
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameContainer = document.getElementById('gameContainer');
+        
+        canvas.width = 800;
+        canvas.height = 600;
+        
+        let gameRunning = false;
+        let gameStarted = false;
+        let animationId;
+        
+        // 游戏状态
+        let score = 0;
+        let lives = 3;
+        let level = 1;
+        
+        // 马里奥对象
+        const mario = {
+            x: 50,
+            y: 400,
+            width: 30,
+            height: 30,
+            velocityX: 0,
+            velocityY: 0,
+            speed: 5,
+            jumpPower: 12,
+            onGround: false,
+            color: '#ff0000'
+        };
+        
+        // 平台数组
+        const platforms = [
+            { x: 0, y: 550, width: 800, height: 50, color: '#8B4513' },
+            { x: 150, y: 450, width: 100, height: 20, color: '#228B22' },
+            { x: 300, y: 350, width: 120, height: 20, color: '#228B22' },
+            { x: 500, y: 400, width: 100, height: 20, color: '#228B22' },
+            { x: 650, y: 300, width: 100, height: 20, color: '#228B22' },
+            { x: 200, y: 250, width: 80, height: 20, color: '#228B22' },
+            { x: 400, y: 200, width: 100, height: 20, color: '#228B22' }
+        ];
+        
+        // 金币数组
+        const coins = [
+            { x: 180, y: 400, width: 15, height: 15, collected: false },
+            { x: 350, y: 300, width: 15, height: 15, collected: false },
+            { x: 550, y: 350, width: 15, height: 15, collected: false },
+            { x: 700, y: 250, width: 15, height: 15, collected: false },
+            { x: 230, y: 200, width: 15, height: 15, collected: false },
+            { x: 450, y: 150, width: 15, height: 15, collected: false }
+        ];
+        
+        // 敌人数组
+        const enemies = [
+            { x: 300, y: 520, width: 25, height: 25, velocityX: 2, color: '#8B008B' },
+            { x: 500, y: 520, width: 25, height: 25, velocityX: -2, color: '#8B008B' },
+            { x: 400, y: 170, width: 25, height: 25, velocityX: 1.5, color: '#8B008B' }
+        ];
+        
+        // 终点旗帜
+        const flag = {
+            x: 750,
+            y: 450,
+            width: 10,
+            height: 100,
+            color: '#ff0000'
+        };
+        
+        // 键盘控制
+        const keys = {};
+        
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (e.key === ' ') {
+                e.preventDefault();
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+        
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            gameStarted = true;
+            gameRunning = true;
+            resetGame();
+            gameLoop();
+        }
+        
+        function resetGame() {
+            score = 0;
+            lives = 3;
+            level = 1;
+            mario.x = 50;
+            mario.y = 400;
+            mario.velocityX = 0;
+            mario.velocityY = 0;
+            
+            // 重置金币
+            coins.forEach(coin => coin.collected = false);
+            
+            updateUI();
+        }
+        
+        function restartGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            gameRunning = true;
+            resetGame();
+            gameLoop();
+        }
+        
+        function updateUI() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('lives').textContent = lives;
+            document.getElementById('level').textContent = level;
+        }
+        
+        function updateMario() {
+            // 水平移动
+            if (keys['ArrowLeft']) {
+                mario.velocityX = -mario.speed;
+            } else if (keys['ArrowRight']) {
+                mario.velocityX = mario.speed;
+            } else {
+                mario.velocityX *= 0.8; // 摩擦力
+            }
+            
+            // 跳跃
+            if (keys[' '] && mario.onGround) {
+                mario.velocityY = -mario.jumpPower;
+                mario.onGround = false;
+            }
+            
+            // 重力
+            mario.velocityY += 0.5;
+            
+            // 更新位置
+            mario.x += mario.velocityX;
+            mario.y += mario.velocityY;
+            
+            // 边界检查
+            if (mario.x < 0) mario.x = 0;
+            if (mario.x + mario.width > canvas.width) mario.x = canvas.width - mario.width;
+            
+            // 掉落检测
+            if (mario.y > canvas.height) {
+                loseLife();
+            }
+        }
+        
+        function checkPlatformCollisions() {
+            mario.onGround = false;
+            
+            platforms.forEach(platform => {
+                if (mario.x < platform.x + platform.width &&
+                    mario.x + mario.width > platform.x &&
+                    mario.y < platform.y + platform.height &&
+                    mario.y + mario.height > platform.y) {
+                    
+                    // 从上方落下
+                    if (mario.velocityY > 0 && mario.y < platform.y) {
+                        mario.y = platform.y - mario.height;
+                        mario.velocityY = 0;
+                        mario.onGround = true;
+                    }
+                    // 从下方撞击
+                    else if (mario.velocityY < 0 && mario.y > platform.y) {
+                        mario.y = platform.y + platform.height;
+                        mario.velocityY = 0;
+                    }
+                    // 从左侧碰撞
+                    else if (mario.velocityX > 0 && mario.x < platform.x) {
+                        mario.x = platform.x - mario.width;
+                        mario.velocityX = 0;
+                    }
+                    // 从右侧碰撞
+                    else if (mario.velocityX < 0 && mario.x > platform.x) {
+                        mario.x = platform.x + platform.width;
+                        mario.velocityX = 0;
+                    }
+                }
+            });
+        }
+        
+        function checkCoinCollisions() {
+            coins.forEach(coin => {
+                if (!coin.collected &&
+                    mario.x < coin.x + coin.width &&
+                    mario.x + mario.width > coin.x &&
+                    mario.y < coin.y + coin.height &&
+                    mario.y + mario.height > coin.y) {
+                    
+                    coin.collected = true;
+                    score += 10;
+                    updateUI();
+                }
+            });
+        }
+        
+        function checkEnemyCollisions() {
+            enemies.forEach(enemy => {
+                if (mario.x < enemy.x + enemy.width &&
+                    mario.x + mario.width > enemy.x &&
+                    mario.y < enemy.y + enemy.height &&
+                    mario.y + mario.height > enemy.y) {
+                    
+                    // 如果马里奥从上方踩到敌人
+                    if (mario.velocityY > 0 && mario.y < enemy.y) {
+                        // 消除敌人
+                        enemy.x = -100;
+                        score += 50;
+                        mario.velocityY = -8; // 反弹
+                        updateUI();
+                    } else {
+                        // 马里奥受伤
+                        loseLife();
+                    }
+                }
+            });
+        }
+        
+        function checkFlagCollision() {
+            if (mario.x < flag.x + flag.width &&
+                mario.x + mario.width > flag.x &&
+                mario.y < flag.y + flag.height &&
+                mario.y + mario.height > flag.y) {
+                
+                // 到达终点
+                levelComplete();
+            }
+        }
+        
+        function updateEnemies() {
+            enemies.forEach(enemy => {
+                enemy.x += enemy.velocityX;
+                
+                // 平台边界反弹
+                let onPlatform = false;
+                platforms.forEach(platform => {
+                    if (enemy.x >= platform.x - 10 && 
+                        enemy.x + enemy.width <= platform.x + platform.width + 10 &&
+                        enemy.y + enemy.height >= platform.y &&
+                        enemy.y + enemy.height <= platform.y + platform.height + 10) {
+                        onPlatform = true;
+                    }
+                });
+                
+                if (!onPlatform || enemy.x <= 0 || enemy.x + enemy.width >= canvas.width) {
+                    enemy.velocityX *= -1;
+                }
+            });
+        }
+        
+        function loseLife() {
+            lives--;
+            updateUI();
+            
+            if (lives <= 0) {
+                gameOver();
+            } else {
+                // 重置马里奥位置
+                mario.x = 50;
+                mario.y = 400;
+                mario.velocityX = 0;
+                mario.velocityY = 0;
+            }
+        }
+        
+        function levelComplete() {
+            score += 100;
+            level++;
+            updateUI();
+            
+            // 重置关卡
+            mario.x = 50;
+            mario.y = 400;
+            mario.velocityX = 0;
+            mario.velocityY = 0;
+            
+            // 重置金币
+            coins.forEach(coin => coin.collected = false);
+            
+            // 增加难度
+            enemies.forEach(enemy => {
+                enemy.velocityX *= 1.2;
+            });
+        }
+        
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOver').style.display = 'block';
+            cancelAnimationFrame(animationId);
+        }
+        
+        function draw() {
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制平台
+            platforms.forEach(platform => {
+                ctx.fillStyle = platform.color;
+                ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                
+                // 添加平台纹理
+                ctx.strokeStyle = '#654321';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(platform.x, platform.y, platform.width, platform.height);
+            });
+            
+            // 绘制金币
+            coins.forEach(coin => {
+                if (!coin.collected) {
+                    ctx.fillStyle = '#FFD700';
+                    ctx.beginPath();
+                    ctx.arc(coin.x + coin.width/2, coin.y + coin.height/2, coin.width/2, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 金币光泽
+                    ctx.fillStyle = '#FFED4B';
+                    ctx.beginPath();
+                    ctx.arc(coin.x + coin.width/2 - 2, coin.y + coin.height/2 - 2, coin.width/4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+            
+            // 绘制敌人
+            enemies.forEach(enemy => {
+                if (enemy.x > -50) { // 只绘制未被消除的敌人
+                    ctx.fillStyle = enemy.color;
+                    ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+                    
+                    // 敌人眼睛
+                    ctx.fillStyle = 'white';
+                    ctx.fillRect(enemy.x + 5, enemy.y + 5, 5, 5);
+                    ctx.fillRect(enemy.x + 15, enemy.y + 5, 5, 5);
+                    
+                    ctx.fillStyle = 'black';
+                    ctx.fillRect(enemy.x + 6, enemy.y + 6, 3, 3);
+                    ctx.fillRect(enemy.x + 16, enemy.y + 6, 3, 3);
+                }
+            });
+            
+            // 绘制旗帜
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(flag.x, flag.y, flag.width, flag.height);
+            
+            ctx.fillStyle = flag.color;
+            ctx.beginPath();
+            ctx.moveTo(flag.x + flag.width, flag.y);
+            ctx.lineTo(flag.x + flag.width + 30, flag.y + 20);
+            ctx.lineTo(flag.x + flag.width, flag.y + 40);
+            ctx.closePath();
+            ctx.fill();
+            
+            // 绘制马里奥
+            ctx.fillStyle = mario.color;
+            ctx.fillRect(mario.x, mario.y, mario.width, mario.height);
+            
+            // 马里奥帽子
+            ctx.fillStyle = '#8B0000';
+            ctx.fillRect(mario.x + 2, mario.y, mario.width - 4, 8);
+            
+            // 马里奥脸
+            ctx.fillStyle = '#FDBCB4';
+            ctx.fillRect(mario.x + 5, mario.y + 8, mario.width - 10, 10);
+            
+            // 马里奥裤子
+            ctx.fillStyle = '#0000FF';
+            ctx.fillRect(mario.x + 2, mario.y + 18, mario.width - 4, 12);
+        }
+        
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            updateMario();
+            checkPlatformCollisions();
+            checkCoinCollisions();
+            checkEnemyCollisions();
+            checkFlagCollision();
+            updateEnemies();
+            draw();
+            
+            animationId = requestAnimationFrame(gameLoop);
+        }
+        
+        // 初始化
+        updateUI();
+    </script>
+</body>
+</html>
